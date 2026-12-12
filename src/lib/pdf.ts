@@ -36,7 +36,7 @@ export async function exportPdf(m: Magazine, onProgress?: (done: number, total: 
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle(m.title);
-  doc.setCreator("Digital Copies Studio");
+  doc.setCreator("pocket press");
 
   // embed only the font + weight combinations this magazine uses
   const fonts = new Map<string, PDFFont>();

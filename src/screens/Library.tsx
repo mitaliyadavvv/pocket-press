@@ -25,7 +25,7 @@ export function Library() {
   return (
     <div className="library">
       <header className="top">
-        <a className="mark" href="#/">Digital Copies Studio</a>
+        <a className="mark" href="#/">pocket press</a>
         <nav className="top-right"><span className="muted">Saved in this browser</span></nav>
       </header>
       <main className="lib-grid">

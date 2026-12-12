@@ -11,7 +11,7 @@ export function Landing() {
   return (
     <div className="landing">
       <header className="top">
-        <span className="mark">Digital Copies Studio</span>
+        <span className="mark">pocket press</span>
         <nav className="top-right">
           <a className="link" href="#/library">Your magazines</a>
         </nav>
