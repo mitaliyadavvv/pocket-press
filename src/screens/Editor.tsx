@@ -266,7 +266,7 @@ export function Editor({ id }: { id: string }) {
           <span className="muted ed-saved">{saved ? "Saved" : "Saving…"}</span>
         </div>
         <nav className="top-right">
-          <button className="link" onClick={async () => { await flush(); go(`read/${mag.id}`); }}>Read</button>
+          <button className="link" onClick={async () => { await flush(); go(`view/${mag.id}`); }}>View</button>
           <button className="btn small" onClick={download} disabled={!!pdf && pdf.startsWith("Making")}>{pdf ?? "Download PDF"}</button>
         </nav>
       </header>

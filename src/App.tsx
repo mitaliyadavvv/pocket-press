@@ -4,7 +4,7 @@ import { Library } from "./screens/Library";
 import { Editor } from "./screens/Editor";
 import { Reader } from "./screens/Reader";
 
-// tiny hash router: #/  #/library  #/edit/<id>  #/read/<id>
+// tiny hash router: #/  #/library  #/edit/<id>  #/view/<id>
 const parse = () => (location.hash.replace(/^#\/?/, "") || "").split("/").filter(Boolean);
 
 export function App() {
@@ -17,6 +17,6 @@ export function App() {
   const [a, b] = route;
   if (a === "library") return <Library />;
   if (a === "edit" && b) return <Editor key={b} id={b} />;
-  if (a === "read" && b) return <Reader key={b} id={b} />;
+  if ((a === "view" || a === "read") && b) return <Reader key={b} id={b} />;
   return <Landing />;
 }

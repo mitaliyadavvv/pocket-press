@@ -42,7 +42,7 @@ export function Library() {
               <span className="muted">{new Date(m.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
             </div>
             <div className="lib-actions">
-              <a className="link" href={`#/read/${m.id}`}>Read</a>
+              <a className="link" href={`#/view/${m.id}`}>View</a>
               <ConfirmButton className="link" label="Delete" confirmLabel="Click to delete" onConfirm={() => remove(m)} />
             </div>
           </div>

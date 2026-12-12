@@ -32,7 +32,8 @@ export function wrap(text: string, font: PDFFont, size: number, width: number): 
   return lines;
 }
 
-export async function exportPdf(m: Magazine, onProgress?: (done: number, total: number) => void) {
+// Build the PDF in memory (used for downloading and for sharing).
+export async function buildPdf(m: Magazine, onProgress?: (done: number, total: number) => void): Promise<File> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   doc.setTitle(m.title);
@@ -104,15 +105,36 @@ export async function exportPdf(m: Magazine, onProgress?: (done: number, total: 
 
   bitmaps.forEach((b) => b.close());
   const bytes = await doc.save();
-  const blob = new Blob([bytes], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
+  const name = `${m.title.replace(/[^\w\- ]+/g, "").trim() || "magazine"}.pdf`;
+  return new File([bytes], name, { type: "application/pdf" });
+}
+
+export function downloadFile(file: File) {
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${m.title.replace(/[^\w\- ]+/g, "").trim() || "magazine"}.pdf`;
+  link.download = file.name;
   document.body.appendChild(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+export async function exportPdf(m: Magazine, onProgress?: (done: number, total: number) => void) {
+  downloadFile(await buildPdf(m, onProgress));
+}
+
+// Share through the device's own share sheet (WhatsApp, Messages, AirDrop, mail…).
+// Returns "shared", "cancelled", or "downloaded" when the browser can't share files.
+export async function sharePdf(m: Magazine, onProgress?: (done: number, total: number) => void) {
+  const file = await buildPdf(m, onProgress);
+  const data = { files: [file], title: m.title, text: `${m.title} — made with pocket press` };
+  if (navigator.canShare?.(data)) {
+    try { await navigator.share(data); return "shared" as const; }
+    catch (e) { if ((e as Error).name === "AbortError") return "cancelled" as const; }
+  }
+  downloadFile(file);
+  return "downloaded" as const;
 }
 
 function drawText(p: ReturnType<PDFDocument["addPage"]>, el: TextEl, font: PDFFont) {
