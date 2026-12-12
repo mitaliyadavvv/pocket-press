@@ -3,8 +3,9 @@ import { Landing } from "./screens/Landing";
 import { Library } from "./screens/Library";
 import { Editor } from "./screens/Editor";
 import { Reader } from "./screens/Reader";
+import { SharedView } from "./screens/SharedView";
 
-// tiny hash router: #/  #/library  #/edit/<id>  #/view/<id>
+// tiny hash router: #/  #/library  #/edit/<id>  #/view/<id>  #/m/<shareId> (shared link)
 const parse = () => (location.hash.replace(/^#\/?/, "") || "").split("/").filter(Boolean);
 
 export function App() {
@@ -18,5 +19,6 @@ export function App() {
   if (a === "library") return <Library />;
   if (a === "edit" && b) return <Editor key={b} id={b} />;
   if ((a === "view" || a === "read") && b) return <Reader key={b} id={b} />;
+  if (a === "m" && b) return <SharedView key={b} id={b} />;
   return <Landing />;
 }

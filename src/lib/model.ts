@@ -61,6 +61,9 @@ export type Page = {
 
 export type Asset = { w: number; h: number };
 
+// a published, link-shareable copy (see cloud.ts)
+export type ShareInfo = { id: string; photos: Record<string, string>; publishedAt: number };
+
 export type Magazine = {
   id: string;
   title: string;
@@ -69,6 +72,7 @@ export type Magazine = {
   pages: Page[];            // inner pages, always an even number
   back: Page;
   assets: Record<string, Asset>;
+  share?: ShareInfo;
   createdAt: number;
   updatedAt: number;
 };

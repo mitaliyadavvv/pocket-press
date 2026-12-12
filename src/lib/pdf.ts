@@ -124,18 +124,7 @@ export async function exportPdf(m: Magazine, onProgress?: (done: number, total: 
   downloadFile(await buildPdf(m, onProgress));
 }
 
-// Share through the device's own share sheet (WhatsApp, Messages, AirDrop, mail…).
-// Returns "shared", "cancelled", or "downloaded" when the browser can't share files.
-export async function sharePdf(m: Magazine, onProgress?: (done: number, total: number) => void) {
-  const file = await buildPdf(m, onProgress);
-  const data = { files: [file], title: m.title, text: `${m.title} — made with pocket press` };
-  if (navigator.canShare?.(data)) {
-    try { await navigator.share(data); return "shared" as const; }
-    catch (e) { if ((e as Error).name === "AbortError") return "cancelled" as const; }
-  }
-  downloadFile(file);
-  return "downloaded" as const;
-}
+
 
 function drawText(p: ReturnType<PDFDocument["addPage"]>, el: TextEl, font: PDFFont) {
   if (!el.text.trim()) return;

@@ -1,0 +1,21 @@
+rules_version = '2';
+// Shared magazines: anyone with the link can read one; only the browser that
+// published it (its anonymous Firebase ID) can update or remove it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /shared/{shareId} {
+      allow read: if true;
+      allow create: if request.auth != null
+                    && request.resource.data.owner == request.auth.uid;
+      allow update: if request.auth != null
+                    && resource.data.owner == request.auth.uid
+                    && request.resource.data.owner == request.auth.uid;
+      allow delete: if request.auth != null
+                    && resource.data.owner == request.auth.uid;
+    }
+    // nothing else is readable or writable
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

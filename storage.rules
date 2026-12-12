@@ -1,0 +1,18 @@
+rules_version = '2';
+// Photos of shared magazines live under shared/{owner uid}/{share id}/.
+// Anyone can view them; only the owner can upload (images under 8 MB) or delete.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /shared/{uid}/{shareId}/{file} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && request.resource.size < 8 * 1024 * 1024
+                            && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
