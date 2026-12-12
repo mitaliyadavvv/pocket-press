@@ -9,6 +9,7 @@ import { importPhoto } from "../lib/store";
 import { PageView, EditHooks } from "../components/PageView";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { SpreadList } from "../components/SpreadList";
+import { DownloadMenu } from "../components/DownloadMenu";
 
 type Side = "left" | "right" | "single";
 
@@ -36,7 +37,6 @@ export function Editor({ id }: { id: string }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [guides, setGuidesState] = useState(() => { try { return localStorage.getItem("studio-guides") !== "off"; } catch { return true; } });
   const setGuides = (on: boolean) => { setGuidesState(on); try { localStorage.setItem("studio-guides", on ? "on" : "off"); } catch { /* ignore */ } };
-  const [pdf, setPdf] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const pickTarget = useRef<{ slot: Slot; elId: string } | null>(null);
 
@@ -233,20 +233,6 @@ export function Editor({ id }: { id: string }) {
     setSpreadIdx(to);
   };
 
-  const download = async () => {
-    await flush();
-    setPdf("Making PDF…");
-    try {
-      const { exportPdf } = await import("../lib/pdf"); // loaded only when needed
-      await exportPdf(mag, (d, t) => setPdf(`Making PDF… ${d}/${t}`));
-      setPdf("Downloaded");
-      setTimeout(() => setPdf(null), 2000);
-    } catch (err) {
-      console.error(err);
-      setPdf("Couldn't make the PDF");
-      setTimeout(() => setPdf(null), 3000);
-    }
-  };
 
   const setTitle = (title: string) =>
     setMag((m) => ({ ...m, title, back: { ...m.back, els: m.back.els.map((e, i) => (i === 1 && e.kind === "text" ? { ...e, text: title } : e)) } }));
@@ -267,7 +253,7 @@ export function Editor({ id }: { id: string }) {
         </div>
         <nav className="top-right">
           <button className="link" onClick={async () => { await flush(); go(`view/${mag.id}`); }}>View</button>
-          <button className="btn small" onClick={download} disabled={!!pdf && pdf.startsWith("Making")}>{pdf ?? "Download PDF"}</button>
+          <DownloadMenu mag={mag} before={flush} />
         </nav>
       </header>
 
