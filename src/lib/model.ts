@@ -1,0 +1,139 @@
+// Everything is laid out in PDF points on an A4 page (595 × 842).
+// The editor, the flipbook and the PDF all read this same model.
+export const PAGE_W = 595;
+export const PAGE_H = 842;
+
+export type ImageEl = {
+  id: string;
+  kind: "image";
+  x: number; y: number; w: number; h: number;
+  asset?: string;   // id of a photo in the asset store
+  zoom: number;     // 1 = just fills the frame
+  fx: number;       // 0..1 horizontal crop position
+  fy: number;       // 0..1 vertical crop position
+  // a "cut-out": instead of its own photo, this frame (on a left page) shows the part of the
+  // facing right page's photo `img` that sits under the coloured box `box`, in the same spot
+  cut?: { img: string; box: string };
+};
+
+export type FontId = "general-sans" | "gambetta" | "clash-display" | "jetbrains-mono";
+
+// free for commercial use: General Sans, Gambetta, Clash Display (Fontshare), JetBrains Mono (OFL)
+export const FONTS: { id: FontId; name: string; kind: string; css: string }[] = [
+  { id: "general-sans", name: "General Sans", kind: "Sans", css: '"General Sans", system-ui, sans-serif' },
+  { id: "gambetta", name: "Gambetta", kind: "Serif", css: '"Gambetta", Georgia, serif' },
+  { id: "clash-display", name: "Clash Display", kind: "Display", css: '"Clash Display", system-ui, sans-serif' },
+  { id: "jetbrains-mono", name: "JetBrains Mono", kind: "Mono", css: '"JetBrains Mono", ui-monospace, monospace' },
+];
+export const fontCss = (id?: FontId) => (FONTS.find((f) => f.id === id) ?? FONTS[0]).css;
+
+export type TextEl = {
+  id: string;
+  kind: "text";
+  x: number; y: number; w: number; h: number;
+  text: string;
+  font?: FontId;                        // defaults to General Sans
+  free?: boolean;                       // added by the person, not part of the layout
+  size: number;                         // pt
+  weight: 400 | 500 | 600 | 700;
+  color: string;
+  align: "left" | "center" | "right";
+  valign: "top" | "middle" | "bottom";
+  leading: number;                      // line height as a multiple of size
+};
+
+export type BoxEl = {
+  id: string;
+  kind: "box";
+  free?: boolean;
+  x: number; y: number; w: number; h: number;
+  color: string;
+};
+
+export type El = ImageEl | TextEl | BoxEl;
+
+export type Page = {
+  id: string;
+  template: string;
+  bg: string;
+  els: El[];
+};
+
+export type Asset = { w: number; h: number };
+
+export type Magazine = {
+  id: string;
+  title: string;
+  board: string;            // hardcover colour
+  cover: Page;
+  pages: Page[];            // inner pages, always an even number
+  back: Page;
+  assets: Record<string, Asset>;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export const uid = () => Math.random().toString(36).slice(2, 10);
+
+// The layout grid every template is built on (from the Figma file):
+// 5 columns × 5 rows, 50pt margins, 20pt gutters, stretched to the page.
+export const GRID = { cols: 5, rows: 5, margin: 50, gutter: 20 };
+const track = (size: number, n: number) => (size - GRID.margin * 2 - GRID.gutter * (n - 1)) / n;
+export const COL_W = track(PAGE_W, GRID.cols);   // 83pt
+export const ROW_H = track(PAGE_H, GRID.rows);   // 132.4pt
+// every edge in the grid, plus the page edges and centre — what dragged things snap to
+export const SNAP_X = [0, PAGE_W / 2, PAGE_W, ...Array.from({ length: GRID.cols }, (_, i) => {
+  const a = GRID.margin + i * (COL_W + GRID.gutter); return [a, a + COL_W];
+}).flat()];
+export const SNAP_Y = [0, PAGE_H / 2, PAGE_H, ...Array.from({ length: GRID.rows }, (_, i) => {
+  const a = GRID.margin + i * (ROW_H + GRID.gutter); return [a, a + ROW_H];
+}).flat()];
+
+// colours lifted from the Rajasthan and Uttarakhand books
+export const PALETTE = [
+  "#ffffff", "#f1f0ed", "#1b1b1b",
+  "#b80000", "#1a29a3", "#d56cc1", "#776f00", "#2f5d50", "#e8b04a",
+];
+
+export const isDark = (hex: string) => {
+  const n = parseInt(hex.replace("#", ""), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140;
+};
+
+// A spread is what the reader sees with the book open.
+// [inside front cover | page 1], [page 2 | page 3], … [page N | inside back cover]
+export type Slot = { kind: "cover" } | { kind: "back" } | { kind: "inside" } | { kind: "page"; index: number };
+export type Spread = { id: string; left: Slot; right: Slot } | { id: string; single: Slot };
+
+export function spreadsOf(m: Magazine): Spread[] {
+  const out: Spread[] = [{ id: "cover", single: { kind: "cover" } }];
+  const n = m.pages.length;
+  out.push({ id: "s0", left: { kind: "inside" }, right: { kind: "page", index: 0 } });
+  for (let i = 1; i < n - 1; i += 2) {
+    out.push({ id: `s${i}`, left: { kind: "page", index: i }, right: { kind: "page", index: i + 1 } });
+  }
+  out.push({ id: "slast", left: { kind: "page", index: n - 1 }, right: { kind: "inside" } });
+  out.push({ id: "back", single: { kind: "back" } });
+  return out;
+}
+
+// A left-hand page's elements may run past the spine (x + w > PAGE_W) — photos across
+// the spread. The facing right page shows that overflow, shifted back by a page width.
+export const facingLeftIndex = (pageIndex: number) => (pageIndex > 0 && pageIndex % 2 === 0 ? pageIndex - 1 : -1);
+export function ghostsFor(m: Magazine, pageIndex: number): El[] {
+  const li = facingLeftIndex(pageIndex);
+  if (li < 0 || !m.pages[li]) return [];
+  return m.pages[li].els.filter((e) => e.x + e.w > PAGE_W).map((e) => ({ ...e, x: e.x - PAGE_W }));
+}
+
+// the right page facing a left page (left pages are the odd indexes)
+export const facingRightIndex = (pageIndex: number, count: number) =>
+  pageIndex % 2 === 1 && pageIndex + 1 < count ? pageIndex + 1 : -1;
+export const facingRightOf = (m: Magazine, pageIndex: number): Page | undefined => {
+  const r = facingRightIndex(pageIndex, m.pages.length);
+  return r < 0 ? undefined : m.pages[r];
+};
+
+export const pageAt = (m: Magazine, s: Slot): Page | null =>
+  s.kind === "cover" ? m.cover : s.kind === "back" ? m.back : s.kind === "page" ? m.pages[s.index] ?? null : null;
