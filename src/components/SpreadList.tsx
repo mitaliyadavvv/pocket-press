@@ -1,4 +1,4 @@
-import { ReactNode, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 
 // The strip of spreads on the left. Click to open a spread; press and hold one, then
 // drag it up or down to move it — the others slide apart to make room.
@@ -24,6 +24,16 @@ export function SpreadList({ count, current, movable, renderThumb, onPick, onMov
   const press = useRef<{ i: number; x: number; y: number; timer: number; id: number } | null>(null);
   const geo = useRef<{ axis: "x" | "y"; centers: number[]; step: number; start: number; scroll0: number }>();
   const justDragged = useRef(false);
+  // once a spread is held, the strip must stop scrolling under the finger (phones):
+  // a non-passive touchmove that cancels the browser's pan while `held` is on
+  const held = useRef(false);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const stop = (e: TouchEvent) => { if (held.current && e.cancelable) e.preventDefault(); };
+    list.addEventListener("touchmove", stop, { passive: false });
+    return () => list.removeEventListener("touchmove", stop);
+  }, []);
   const [drag, setDrag] = useState<{ from: number; to: number; delta: number } | null>(null);
 
   const movables = Array.from({ length: count }, (_, i) => i).filter(movable);
@@ -39,6 +49,7 @@ export function SpreadList({ count, current, movable, renderThumb, onPick, onMov
     const a = rects[i]!, b = rects[i + 1] ?? rects[i - 1]!;
     const step = Math.abs(axis === "y" ? b.top - a.top : b.left - a.left);
     geo.current = { axis, centers, step, start: axis === "y" ? p.y : p.x, scroll0: scrollPos(axis) };
+    held.current = true;
     setDrag({ from: i, to: i, delta: 0 });
     navigator.vibrate?.(10);
   };
@@ -88,6 +99,7 @@ export function SpreadList({ count, current, movable, renderThumb, onPick, onMov
     const pr = press.current;
     if (pr) clearTimeout(pr.timer);
     press.current = null;
+    held.current = false;
     if (drag) {
       justDragged.current = true;
       if (drag.to !== drag.from) onMove(drag.from, drag.to);

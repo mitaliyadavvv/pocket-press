@@ -178,6 +178,10 @@ a { color: inherit; text-decoration: none; }
 .ed-thumb.lifted { transition: none; z-index: 5; background: #e6e3dd; box-shadow: 0 14px 28px -10px rgba(40,30,20,.35); transform-origin: center; cursor: grabbing; }
 .ed-thumb.lifted .ed-thumb-pages { transform: scale(1.06); transition: transform .15s; }
 .ed-spreads.dragging .ed-thumb:not(.lifted) { cursor: grabbing; }
+/* while a spread is held: no scrolling, no snapping, no iOS long-press menu */
+.ed-spreads.dragging { overflow: hidden !important; touch-action: none; scroll-snap-type: none; }
+.ed-thumb { -webkit-touch-callout: none; }
+.ed-thumb img { -webkit-user-drag: none; pointer-events: none; }
 .ed-spreads { position: relative; }
 .ed-thumb-pages { display: flex; box-shadow: 0 3px 8px -4px rgba(0,0,0,.25); }
 .ed-thumb-inside { width: 46px; height: 65px; display: block; }
