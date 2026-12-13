@@ -9,12 +9,16 @@ type Props = {
   renderThumb: (i: number) => ReactNode;
   onPick: (i: number) => void;
   onMove: (from: number, to: number) => void;
+  deletable?: (i: number) => boolean;
+  onDelete?: (i: number) => void;
   footer?: ReactNode;
 };
 
 const HOLD_MS = 280;
 
-export function SpreadList({ count, current, movable, renderThumb, onPick, onMove, footer }: Props) {
+export function SpreadList({ count, current, movable, renderThumb, onPick, onMove, deletable, onDelete, footer }: Props) {
+  // hover a spread to reveal a × in its corner: first click arms it, second deletes
+  const [armed, setArmed] = useState<number | null>(null);
   const listRef = useRef<HTMLElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const press = useRef<{ i: number; x: number; y: number; timer: number; id: number } | null>(null);
@@ -115,11 +119,28 @@ export function SpreadList({ count, current, movable, renderThumb, onPick, onMov
             onPointerMove={onPointerMove}
             onPointerUp={finish}
             onPointerCancel={finish}
+            onPointerLeave={() => armed === i && setArmed(null)}
             onContextMenu={(e) => movable(i) && e.preventDefault()}
             onClick={() => { if (justDragged.current) { justDragged.current = false; return; } onPick(i); }}
             title={movable(i) ? "Click to open · press and hold to move" : undefined}
           >
             {renderThumb(i)}
+            {deletable?.(i) && onDelete && !drag && (
+              <span
+                role="button" tabIndex={0}
+                className={`ed-thumb-x ${armed === i ? "armed" : ""}`}
+                aria-label={armed === i ? "Click again to delete these pages" : "Delete these pages"}
+                title={armed === i ? "Click again to delete" : "Delete these pages"}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (armed === i) { setArmed(null); onDelete(i); } else setArmed(i);
+                }}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); (e.currentTarget as HTMLElement).click(); } }}
+              >
+                {armed === i ? "Delete" : "×"}
+              </span>
+            )}
           </button>
         );
       })}

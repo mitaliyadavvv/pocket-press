@@ -1,14 +1,24 @@
 // Makes an MP4 of the magazine flipping page by page — rendered frame by frame on a canvas
 // from the magazine itself (no screen recording) and encoded in the browser with WebCodecs.
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
-import { Magazine, PAGE_H, PAGE_W, ghostsFor, facingRightOf } from "./model";
+import { Magazine, PAGE_H, PAGE_W, ghostsFor, facingRightOf, PAPER, PaperSize, sizeOf } from "./model";
 import { loadFonts, loadPhotos, pageCanvas } from "./pageRaster";
 
 const W = 1920, H = 1080, FPS = 30;
-const PW = 595, PH = Math.round(PW * PAGE_H / PAGE_W);   // a page on screen (1:1 with the layout)
-const RES = 1.6;                                        // pages are drawn sharper than shown
-const OH = 13;                                          // hardcover overhang
-const TOP = Math.round((H - PH) / 2);
+// The book's size on screen follows its paper size — an A3 fills the frame, an A6 is pocket-sized —
+// so set by setSize() before anything is drawn.
+const SCREEN_H: Record<PaperSize, number> = { A3: 960, A4: 750, A5: 550, A6: 400 };
+let PW = 595, PH = 842;   // a page on screen
+let RES = 1.6;            // pages are drawn sharper than shown
+let OH = 13;              // hardcover overhang
+let TOP = Math.round((H - PH) / 2);
+function setSize(m: Magazine) {
+  PH = SCREEN_H[sizeOf(m)];
+  PW = Math.round(PH * PAGE_W / PAGE_H);
+  RES = 960 / PW;
+  OH = Math.max(7, Math.round(PW * 0.022));
+  TOP = Math.round((H - PH) / 2);
+}
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 type Face = HTMLCanvasElement;
@@ -33,13 +43,19 @@ async function buildLeaves(m: Magazine): Promise<Leaf[]> {
 }
 
 // the stage: the site's warm paper background with a soft light from above
-function stage() {
+async function stage(m: Magazine) {
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const x = c.getContext("2d")!;
   x.fillStyle = "#efede8"; x.fillRect(0, 0, W, H);
   const g = x.createRadialGradient(W / 2, H * 0.42, 50, W / 2, H * 0.5, W * 0.7);
   g.addColorStop(0, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(0,0,0,0.06)");
   x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // the paper size, quietly in the corner: "A5" over "148 × 210 mm"
+  const size = sizeOf(m);
+  await Promise.all([document.fonts.load('600 34px "General Sans"'), document.fonts.load('400 19px "General Sans"')]);
+  x.textBaseline = "alphabetic";
+  x.fillStyle = "#1b1b1b"; x.font = '600 34px "General Sans"'; x.fillText(size, 64, H - 84);
+  x.fillStyle = "#8a8780"; x.font = '400 19px "General Sans"'; x.fillText(PAPER[size].mm, 64, H - 54);
   return c;
 }
 
@@ -107,10 +123,10 @@ function drawFrame(ctx: CanvasRenderingContext2D, bg: HTMLCanvasElement, leaves:
       ctx.save();
       ctx.beginPath(); ctx.rect(c >= 0 ? spine : spine - PW, TOP, PW, PH); ctx.clip();
       const edge = c >= 0 ? spine + width : spine - width;
-      const g = ctx.createLinearGradient(edge, 0, c >= 0 ? edge + 90 * s : edge - 90 * s, 0);
+      const g = ctx.createLinearGradient(edge, 0, c >= 0 ? edge + (90 * PW / 595) * s : edge - (90 * PW / 595) * s, 0);
       g.addColorStop(0, `rgba(0,0,0,${0.22 * s})`); g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = g;
-      ctx.fillRect(c >= 0 ? edge : edge - 90 * s, TOP, 90 * s, PH);
+      ctx.fillRect(c >= 0 ? edge : edge - (90 * PW / 595) * s, TOP, (90 * PW / 595) * s, PH);
       ctx.restore();
     }
     // draw the face in thin vertical strips that lift toward us (a page curling in 3D).
@@ -159,10 +175,11 @@ function drawFlat(ctx: CanvasRenderingContext2D, face: Face, x: number, side: "l
     return;
   }
   // gutter shading toward the spine
-  const g = side === "right" ? ctx.createLinearGradient(x, 0, x + 54, 0) : ctx.createLinearGradient(x + PW, 0, x + PW - 54, 0);
+  const gw = 54 * PW / 595;
+  const g = side === "right" ? ctx.createLinearGradient(x, 0, x + gw, 0) : ctx.createLinearGradient(x + PW, 0, x + PW - gw, 0);
   g.addColorStop(0, "rgba(0,0,0,0.14)"); g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g;
-  ctx.fillRect(side === "right" ? x : x + PW - 54, TOP, 54, PH);
+  ctx.fillRect(side === "right" ? x : x + PW - gw, TOP, gw, PH);
   void endpaperOn;
 }
 
@@ -176,8 +193,9 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 const CODECS = ["avc1.640028", "avc1.4d0028", "avc1.42e028"];
 
 export async function makeFlipVideo(m: Magazine, onProgress?: (p: number) => void): Promise<File> {
+  setSize(m);
   const leaves = await buildLeaves(m);
-  const bg = stage();
+  const bg = await stage(m);
   const frames = timeline(leaves.length);
   const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d")!;

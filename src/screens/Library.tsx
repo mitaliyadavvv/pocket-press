@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { go } from "../lib/router";
 import { assetUrl, deleteMag, listMags, MagSummary } from "../lib/store";
-import { startMagazine } from "./Landing";
+import { SizePicker } from "../components/SizePicker";
 import { ConfirmButton } from "../components/ConfirmButton";
 
 export function Library() {
   const [mags, setMags] = useState<MagSummary[] | null>(null);
+  const [picking, setPicking] = useState(false);
   const [covers, setCovers] = useState<Record<string, string>>({});
 
   const refresh = async () => {
@@ -29,7 +30,7 @@ export function Library() {
         <nav className="top-right"><span className="muted">Saved in this browser</span></nav>
       </header>
       <main className="lib-grid">
-        <button className="lib-new" onClick={startMagazine}>
+        <button className="lib-new" onClick={() => setPicking(true)}>
           <span>+</span>New magazine
         </button>
         {mags?.map((m) => (
@@ -38,7 +39,7 @@ export function Library() {
               {covers[m.id] && <img src={covers[m.id]} alt="" />}
             </button>
             <div className="lib-meta">
-              <span className="lib-title">{m.title}</span>
+              <span className="lib-title">{m.title} <span className="size-tag">{m.size ?? "A4"}</span></span>
               <span className="muted">{new Date(m.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
             </div>
             <div className="lib-actions">
@@ -48,6 +49,7 @@ export function Library() {
           </div>
         ))}
       </main>
+      {picking && <SizePicker onClose={() => setPicking(false)} />}
     </div>
   );
 }

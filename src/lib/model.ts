@@ -64,6 +64,20 @@ export type Asset = { w: number; h: number };
 // a published, link-shareable copy (see cloud.ts)
 export type ShareInfo = { id: string; photos: Record<string, string>; publishedAt: number };
 
+// Paper sizes. All A-sizes share one proportion (1:√2), so every layout fits each of them;
+// pages are designed on the PAGE_W × PAGE_H canvas and scaled to the real paper on export.
+export type PaperSize = "A3" | "A4" | "A5" | "A6";
+export const PAPER: Record<PaperSize, { w: number; h: number; mm: string; note: string }> = {
+  A3: { w: 841.89, h: 1190.55, mm: "297 × 420 mm", note: "Coffee-table" },
+  A4: { w: 595.28, h: 841.89, mm: "210 × 297 mm", note: "Classic magazine" },
+  A5: { w: 419.53, h: 595.28, mm: "148 × 210 mm", note: "Journal" },
+  A6: { w: 297.64, h: 419.53, mm: "105 × 148 mm", note: "Pocket" },
+};
+export const SIZES = Object.keys(PAPER) as PaperSize[];
+export const sizeOf = (m: { size?: PaperSize }): PaperSize => m.size ?? "A4";
+// how big the book looks on screen, relative to the largest (A3)
+export const DISPLAY_SCALE: Record<PaperSize, number> = { A3: 1, A4: 0.8, A5: 0.62, A6: 0.47 };
+
 export type Magazine = {
   id: string;
   title: string;
@@ -72,6 +86,7 @@ export type Magazine = {
   pages: Page[];            // inner pages, always an even number
   back: Page;
   assets: Record<string, Asset>;
+  size?: PaperSize;         // paper size, A4 when missing (older magazines)
   share?: ShareInfo;
   createdAt: number;
   updatedAt: number;

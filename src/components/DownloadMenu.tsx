@@ -3,7 +3,7 @@ import type { Magazine } from "../lib/model";
 
 // One Download button with the three ways to take a magazine with you.
 const OPTIONS = [
-  { id: "print", title: "Print file", note: "PDF · single A4 pages, ready for a print shop" },
+  { id: "print", title: "Print file", note: "PDF · single pages at your paper size, ready to print" },
   { id: "book", title: "Book preview", note: "PDF · each page is a spread, like the open book" },
   { id: "video", title: "Flip video", note: "MP4 · the book turning page by page" },
 ] as const;

@@ -1,13 +1,8 @@
-import { go } from "../lib/router";
-import { newMagazine, saveMag } from "../lib/store";
-
-export async function startMagazine() {
-  const m = newMagazine();
-  await saveMag(m);
-  go(`edit/${m.id}`);
-}
+import { useState } from "react";
+import { SizePicker } from "../components/SizePicker";
 
 export function Landing() {
+  const [picking, setPicking] = useState(false);
   return (
     <div className="landing">
       <header className="top">
@@ -25,7 +20,7 @@ export function Landing() {
             flip through it like a hardcover, then download a print-ready PDF.
           </p>
           <div className="hero-actions">
-            <button className="btn" onClick={startMagazine}>Start a magazine</button>
+            <button className="btn" onClick={() => setPicking(true)}>Start a magazine</button>
             <a className="link" href="https://whereismitali.vercel.app" target="_blank" rel="noreferrer">See an example ↗</a>
           </div>
         </div>
@@ -39,8 +34,9 @@ export function Landing() {
       <section className="steps">
         <div><span>01</span>Pick a layout for every page, from full-bleed photos to grids and notes.</div>
         <div><span>02</span>Add photos and words. Drag a photo to choose its crop.</div>
-        <div><span>03</span>Read it as a 3D book, or download an A4 PDF to print.</div>
+        <div><span>03</span>Read it as a 3D book, or download a PDF to print, from A3 down to pocket-sized A6.</div>
       </section>
+      {picking && <SizePicker onClose={() => setPicking(false)} />}
     </div>
   );
 }

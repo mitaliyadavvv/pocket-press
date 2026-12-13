@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { El, Magazine, Page, ghostsFor, facingRightOf } from "../lib/model";
+import { El, Magazine, Page, ghostsFor, facingRightOf, PaperSize, sizeOf } from "../lib/model";
 import { PageView } from "./PageView";
 import { Sound } from "../lib/sound";
 
@@ -13,6 +13,8 @@ type Leaf = { type: "board" | "paper"; front: Face; back: Face };
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const DUR = 900;
+
+const READER_SCALE: Record<PaperSize, number> = { A3: 1, A4: 0.9, A5: 0.78, A6: 0.66 };
 
 function usePageWidth() {
   const calc = () => {
@@ -33,7 +35,9 @@ export function Flipbook({ mag, urls, onCounter }: {
   urls: Record<string, string>;
   onCounter?: (label: string) => void;
 }) {
-  const pw = usePageWidth();
+  // a bigger paper size reads as a bigger book (gently on screen, so small books stay readable)
+  const fit = usePageWidth();
+  const pw = Math.round(fit * (innerWidth < 640 ? 1 : READER_SCALE[sizeOf(mag)]));
   const ph = Math.round(pw * 1.41513);
   const oh = Math.max(5, Math.round(pw * 0.022));
 

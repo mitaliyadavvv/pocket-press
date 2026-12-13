@@ -10,6 +10,7 @@ import { PageView, EditHooks } from "../components/PageView";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { SpreadList } from "../components/SpreadList";
 import { DownloadMenu } from "../components/DownloadMenu";
+import { PAPER, PaperSize, SIZES as PAPER_SIZES } from "../lib/model";
 
 type Side = "left" | "right" | "single";
 
@@ -208,6 +209,14 @@ export function Editor({ id }: { id: string }) {
     setMag((m) => ({ ...m, pages: m.pages.filter((_, i) => !pageIdxs.includes(i)) }));
     setSpreadIdx(Math.max(1, spreadIdx - 1));
   };
+  // delete any middle spread from the left column (spread i holds pages 2i-3 and 2i-2)
+  const deleteSpreadAt = (i: number) => {
+    if (i < 2 || i > spreads.length - 3) return;
+    const a = 2 * i - 3;
+    setMag((m) => ({ ...m, pages: m.pages.filter((_, j) => j !== a && j !== a + 1) }));
+    setSel(null);
+    setSpreadIdx((cur) => (cur > i ? cur - 1 : cur === i ? Math.max(1, i - 1) : cur));
+  };
   const moveSpread = (dir: -1 | 1) => {
     const a = pageIdxs[0], b = a + dir * 2;
     if (!isMiddle || b < 1 || b + 1 >= mag.pages.length - 1) return;
@@ -249,6 +258,10 @@ export function Editor({ id }: { id: string }) {
         <div className="top-left">
           <a className="link" href="#/library">← Magazines</a>
           <input className="ed-title" value={mag.title} onChange={(e) => setTitle(e.target.value)} aria-label="Magazine title" />
+          <select className="size-select" value={mag.size ?? "A4"} title="Paper size"
+            onChange={(e) => setMag((m) => ({ ...m, size: e.target.value as PaperSize }))} aria-label="Paper size">
+            {PAPER_SIZES.map((z) => <option key={z} value={z}>{z} · {PAPER[z].mm}</option>)}
+          </select>
           <span className="muted ed-saved">{saved ? "Saved" : "Saving…"}</span>
         </div>
         <nav className="top-right">
@@ -262,6 +275,8 @@ export function Editor({ id }: { id: string }) {
         count={spreads.length}
         current={spreadIdx}
         movable={(i) => i >= 2 && i <= spreads.length - 3}
+        deletable={(i) => i >= 2 && i <= spreads.length - 3}
+        onDelete={deleteSpreadAt}
         onPick={setSpreadIdx}
         onMove={moveSpreadTo}
         renderThumb={(i) => {
