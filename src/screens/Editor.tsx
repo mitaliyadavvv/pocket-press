@@ -10,7 +10,7 @@ import { PageView, EditHooks } from "../components/PageView";
 import { ConfirmButton } from "../components/ConfirmButton";
 import { SpreadList } from "../components/SpreadList";
 import { DownloadMenu } from "../components/DownloadMenu";
-import { PAPER, PaperSize, SIZES as PAPER_SIZES } from "../lib/model";
+import { PaperSize, SIZES as PAPER_SIZES, shapeOf, orientationOf, paperOf } from "../lib/model";
 
 type Side = "left" | "right" | "single";
 
@@ -32,6 +32,8 @@ const slotLabel = (s: Slot) =>
 
 export function Editor({ id }: { id: string }) {
   const { mag, setMag, urls, addUrl, missing, saved, flush } = useMagazine(id);
+  if (mag) shapeOf(mag);   // portrait or landscape pages, for everything below
+  const thumbW = PAGE_W > PAGE_H ? 54 : 46;
   const [spreadIdx, setSpreadIdx] = useState(0);
   const [side, setSide] = useState<Side>("single");
   const [sel, setSel] = useState<string | null>(null);
@@ -260,7 +262,7 @@ export function Editor({ id }: { id: string }) {
           <input className="ed-title" value={mag.title} onChange={(e) => setTitle(e.target.value)} aria-label="Magazine title" />
           <select className="size-select" value={mag.size ?? "A4"} title="Paper size"
             onChange={(e) => setMag((m) => ({ ...m, size: e.target.value as PaperSize }))} aria-label="Paper size">
-            {PAPER_SIZES.map((z) => <option key={z} value={z}>{z} · {PAPER[z].mm}</option>)}
+            {PAPER_SIZES.map((z) => <option key={z} value={z}>{z}{orientationOf(mag) === "landscape" ? " landscape" : ""} · {paperOf({ size: z, orientation: mag.orientation }).mm}</option>)}
           </select>
           <span className="muted ed-saved">{saved ? "Saved" : "Saving…"}</span>
         </div>
@@ -287,8 +289,8 @@ export function Editor({ id }: { id: string }) {
                 {slotsOf(sp).map(([s, slot]) => {
                   const p = pageAt(mag, slot);
                   return p
-                    ? <PageView key={s} page={p} width={46} assets={mag.assets} urls={urls} ghosts={slot.kind === "page" ? ghostsFor(mag, slot.index) : undefined} facing={slot.kind === "page" ? facingRightOf(mag, slot.index) : undefined} />
-                    : <span key={s} className="ed-thumb-inside" style={{ background: slot.kind === "inside" && i === 1 ? mag.board : "#fff" }} />;
+                    ? <PageView key={s} page={p} width={thumbW} assets={mag.assets} urls={urls} ghosts={slot.kind === "page" ? ghostsFor(mag, slot.index) : undefined} facing={slot.kind === "page" ? facingRightOf(mag, slot.index) : undefined} />
+                    : <span key={s} className="ed-thumb-inside" style={{ width: thumbW, height: thumbW * PAGE_H / PAGE_W, background: slot.kind === "inside" && i === 1 ? mag.board : "#fff" }} />;
                 })}
               </span>
               <span className="ed-thumb-label">

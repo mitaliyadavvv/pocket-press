@@ -1,6 +1,6 @@
 import { PDFDocument, PDFFont, PDFPage, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import { El, Magazine, Page, PAGE_W, TextEl, ghostsFor, facingRightOf, PAPER, sizeOf } from "./model";
+import { El, Magazine, Page, PAGE_W, TextEl, ghostsFor, facingRightOf, paperOf, shapeOf } from "./model";
 import { assetBlob, imageView } from "./store";
 
 // Print-ready PDF: true A3/A4/A5/A6 pages (the magazine's paper size), vector text,
@@ -42,7 +42,8 @@ export async function buildPdf(m: Magazine, onProgress?: (done: number, total: n
   doc.setTitle(m.title);
   doc.setCreator("pocket press");
   // real paper size; the page is designed on PAGE_W points and scaled by S
-  const { w: PW, h: PH } = PAPER[sizeOf(m)];
+  shapeOf(m);
+  const { w: PW, h: PH } = paperOf(m);
   const S = PW / PAGE_W;
 
   // embed only the font + weight combinations this magazine uses

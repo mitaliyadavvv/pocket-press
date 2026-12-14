@@ -1,7 +1,9 @@
 // Everything is laid out in PDF points on an A4 page (595 × 842).
 // The editor, the flipbook and the PDF all read this same model.
-export const PAGE_W = 595;
-export const PAGE_H = 842;
+// The page canvas in points. Portrait is 595 × 842 (A4's shape); landscape swaps them.
+// These are live bindings: setShape() switches them for the magazine being worked on.
+export let PAGE_W = 595;
+export let PAGE_H = 842;
 
 export type ImageEl = {
   id: string;
@@ -87,6 +89,7 @@ export type Magazine = {
   back: Page;
   assets: Record<string, Asset>;
   size?: PaperSize;         // paper size, A4 when missing (older magazines)
+  orientation?: Orientation; // portrait when missing; fixed once the magazine is made
   share?: ShareInfo;
   createdAt: number;
   updatedAt: number;
@@ -98,15 +101,37 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 // 5 columns × 5 rows, 50pt margins, 20pt gutters, stretched to the page.
 export const GRID = { cols: 5, rows: 5, margin: 50, gutter: 20 };
 const track = (size: number, n: number) => (size - GRID.margin * 2 - GRID.gutter * (n - 1)) / n;
-export const COL_W = track(PAGE_W, GRID.cols);   // 83pt
-export const ROW_H = track(PAGE_H, GRID.rows);   // 132.4pt
+export let COL_W = 0, ROW_H = 0;
 // every edge in the grid, plus the page edges and centre — what dragged things snap to
-export const SNAP_X = [0, PAGE_W / 2, PAGE_W, ...Array.from({ length: GRID.cols }, (_, i) => {
-  const a = GRID.margin + i * (COL_W + GRID.gutter); return [a, a + COL_W];
-}).flat()];
-export const SNAP_Y = [0, PAGE_H / 2, PAGE_H, ...Array.from({ length: GRID.rows }, (_, i) => {
-  const a = GRID.margin + i * (ROW_H + GRID.gutter); return [a, a + ROW_H];
-}).flat()];
+export let SNAP_X: number[] = [], SNAP_Y: number[] = [];
+function grid() {
+  COL_W = track(PAGE_W, GRID.cols);
+  ROW_H = track(PAGE_H, GRID.rows);
+  SNAP_X = [0, PAGE_W / 2, PAGE_W, ...Array.from({ length: GRID.cols }, (_, i) => {
+    const a = GRID.margin + i * (COL_W + GRID.gutter); return [a, a + COL_W];
+  }).flat()];
+  SNAP_Y = [0, PAGE_H / 2, PAGE_H, ...Array.from({ length: GRID.rows }, (_, i) => {
+    const a = GRID.margin + i * (ROW_H + GRID.gutter); return [a, a + ROW_H];
+  }).flat()];
+}
+grid();
+
+// Portrait or landscape (wider than tall, like a Lego instruction book).
+export type Orientation = "portrait" | "landscape";
+export const orientationOf = (m: { orientation?: Orientation }): Orientation => m.orientation ?? "portrait";
+let shape: Orientation = "portrait";
+export function setShape(o: Orientation) {
+  if (o === shape) return;
+  shape = o;
+  [PAGE_W, PAGE_H] = o === "landscape" ? [842, 595] : [595, 842];
+  grid();
+}
+export const shapeOf = (m: { orientation?: Orientation }) => { setShape(orientationOf(m)); return m; };
+// real paper in points, turned for landscape
+export const paperOf = (m: { size?: PaperSize; orientation?: Orientation }) => {
+  const p = PAPER[sizeOf(m)];
+  return orientationOf(m) === "landscape" ? { w: p.h, h: p.w, mm: p.mm.replace(/^(\d+) × (\d+)/, "$2 × $1") } : { w: p.w, h: p.h, mm: p.mm };
+};
 
 // colours lifted from the Rajasthan and Uttarakhand books
 export const PALETTE = [

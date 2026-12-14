@@ -70,8 +70,9 @@ function Guides() {
 // Smart guides: the page centre and the four margins always attract a dragged piece;
 // with the margin grid on, every column and row edge does too.
 const SNAP = 7; // pt
-const ALWAYS_X = [PAGE_W / 2, GRID.margin, PAGE_W - GRID.margin];
-const ALWAYS_Y = [PAGE_H / 2, GRID.margin, PAGE_H - GRID.margin];
+// page centre and margins (functions: the page shape changes with the magazine)
+const alwaysX = () => [PAGE_W / 2, GRID.margin, PAGE_W - GRID.margin];
+const alwaysY = () => [PAGE_H / 2, GRID.margin, PAGE_H - GRID.margin];
 function snapAxis(start: number, size: number, lines: number[]): { pos: number; line: number | null } {
   let best = 0, dist = Infinity, line: number | null = null;
   for (const edge of [start, start + size / 2, start + size]) {
@@ -179,7 +180,7 @@ function Movable({ el, scale, edit }: { el: TextEl | BoxEl; scale: number; edit?
     const d = drag.current;
     if (!d || !edit?.onChange) return;
     const dx = (e.clientX - d.x) / scale, dy = (e.clientY - d.y) / scale;
-    const lx = edit.snap ? SNAP_X : ALWAYS_X, ly = edit.snap ? SNAP_Y : ALWAYS_Y;
+    const lx = edit.snap ? SNAP_X : alwaysX(), ly = edit.snap ? SNAP_Y : alwaysY();
     if (d.mode === "move") {
       const sx = snapAxis(d.ox + dx, d.ow, lx);
       const sy = snapAxis(Math.max(-d.oh + 10, Math.min(PAGE_H - 10, d.oy + dy)), d.oh, ly);

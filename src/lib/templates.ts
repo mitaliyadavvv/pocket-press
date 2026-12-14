@@ -1,4 +1,9 @@
-import { El, ImageEl, Page, TextEl, BoxEl, uid, PAGE_W, PAGE_H, isDark } from "./model";
+import { El, ImageEl, Page, TextEl, BoxEl, uid, isDark } from "./model";
+import * as model from "./model";
+
+// Every layout is designed on the portrait page (595 × 842) and refitted to the current
+// page shape by fit(), so landscape magazines get the same layouts.
+const PAGE_W = 595, PAGE_H = 842;
 
 // Layouts measured from every spread of Rajastan 2026 and Uttarakhand 2024
 // (spreads are 1190 × 842pt, so right-page numbers are shifted back by 595),
@@ -18,6 +23,39 @@ const txt = (x: number, y: number, w: number, h: number, text: string, o: Partia
 const right = (y: number, text: string, o: Partial<TextEl> = {}) => txt(PAGE_W - M - 250, y, 250, 30, text, { align: "right", ...o });
 const box = (x: number, y: number, w: number, h: number, color = "#ffffff"): BoxEl =>
   ({ id: uid(), kind: "box", x, y, w, h, color });
+
+// Refit portrait-designed elements to the current page (model.PAGE_W × model.PAGE_H).
+// Margins stay 50pt and page edges stay edges: [0,M] and [W-M,W] keep their size, the space
+// between the margins stretches. Spread layouts (x up to 1190) are refitted page by page.
+// Text keeps its height and size and stays centred where it was; photos and boxes stretch.
+function axis(v: number, from: number, to: number) {
+  if (v <= M) return v;
+  if (v >= from - M) return to - (from - v);
+  return M + (v - M) * (to - 2 * M) / (from - 2 * M);
+}
+const fx = (x: number) => (x <= PAGE_W ? axis(x, PAGE_W, model.PAGE_W) : model.PAGE_W + axis(x - PAGE_W, PAGE_W, model.PAGE_W));
+const fy = (y: number) => axis(y, PAGE_H, model.PAGE_H);
+function fit<T extends El>(els: T[]): T[] {
+  if (model.PAGE_W === PAGE_W && model.PAGE_H === PAGE_H) return els;
+  const isSquare = (e: El) => e.kind === "image" && Math.abs(e.w - e.h) < 2;
+  // a lone square photo stays square; squares in a grid stretch with the grid
+  const loneSquare = els.filter(isSquare).length === 1;
+  return els.map((e) => {
+    const x = fx(e.x), w = fx(e.x + e.w) - x;
+    if (e.kind === "text") {
+      const cy = fy(e.y + e.h / 2);
+      const y = Math.max(0, Math.min(model.PAGE_H - e.h, cy - e.h / 2));
+      return { ...e, x, w, y };
+    }
+    const y = fy(e.y), h = fy(e.y + e.h) - y;
+    // a square stays square, centred where the stretched frame would be
+    if (loneSquare && isSquare(e)) {
+      const side = Math.min(w, h);
+      return { ...e, x: x + (w - side) / 2, y: y + (h - side) / 2, w: side, h: side };
+    }
+    return { ...e, x, y, w, h };
+  });
+}
 
 export type Template = {
   id: string;
@@ -223,6 +261,12 @@ export const SPREAD_TEMPLATES: SpreadTemplate[] = [
   },
 ];
 
+for (const t of TEMPLATES) { const b = t.build; t.build = () => fit(b()); }
+for (const t of SPREAD_TEMPLATES) {
+  const b = t.build;
+  t.build = () => { const r = b(); return { ...r, left: fit(r.left), right: fit(r.right) }; };
+}
+
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);
 
 // Map a fresh layout onto existing content: photos and words carry over in order.
@@ -308,19 +352,18 @@ export function newPage(templateId: string): Page {
 
 // a free text box, for adding words anywhere
 export function freeText(bg: string): TextEl {
-  return txt(147, 400, 300, 40, "Your text", { size: 14, align: "center", valign: "middle", color: isDark(bg) ? "#ffffff" : "#1b1b1b", free: true });
+  return fit([txt(147, 400, 300, 40, "Your text", { size: 14, align: "center", valign: "middle", color: isDark(bg) ? "#ffffff" : "#1b1b1b", free: true })])[0];
 }
 
 // the back cover is generated from the title and board colour
 export function backCover(title: string, board: string): Page {
   return {
     id: "back", template: "back", bg: board,
-    els: [
+    els: fit([
       txt(M, 52, INNER, 14, "", { color: "#ffffff" }),
       txt(M, PAGE_H - 110, INNER, 30, title, { size: 22, weight: 600, color: "#ffffff" }),
       txt(M, PAGE_H - 78, INNER, 14, "", { color: "#ffffff" }),
-    ],
+    ]),
   };
 }
 
-export { PAGE_H };

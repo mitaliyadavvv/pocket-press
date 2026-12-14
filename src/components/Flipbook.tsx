@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { El, Magazine, Page, ghostsFor, facingRightOf, PaperSize, sizeOf } from "../lib/model";
+import { El, Magazine, Page, ghostsFor, facingRightOf, PaperSize, sizeOf, shapeOf, PAGE_W, PAGE_H } from "../lib/model";
 import { PageView } from "./PageView";
 import { Sound } from "../lib/sound";
 
@@ -19,7 +19,7 @@ const READER_SCALE: Record<PaperSize, number> = { A3: 1, A4: 0.9, A5: 0.78, A6: 
 function usePageWidth() {
   const calc = () => {
     const vw = innerWidth, vh = innerHeight;
-    return Math.floor(Math.min(vw < 640 ? (vw - 32) / 2 : (vw - 120) / 2, (vh - 190) * 0.7066));
+    return Math.floor(Math.min(vw < 640 ? (vw - 32) / 2 : (vw - 120) / 2, (vh - 190) * (PAGE_W / PAGE_H)));
   };
   const [pw, setPw] = useState(calc);
   useEffect(() => {
@@ -36,9 +36,10 @@ export function Flipbook({ mag, urls, onCounter }: {
   onCounter?: (label: string) => void;
 }) {
   // a bigger paper size reads as a bigger book (gently on screen, so small books stay readable)
+  shapeOf(mag);
   const fit = usePageWidth();
   const pw = Math.round(fit * (innerWidth < 640 ? 1 : READER_SCALE[sizeOf(mag)]));
-  const ph = Math.round(pw * 1.41513);
+  const ph = Math.round(pw * PAGE_H / PAGE_W);
   const oh = Math.max(5, Math.round(pw * 0.022));
 
   const leaves: Leaf[] = useMemo(() => {

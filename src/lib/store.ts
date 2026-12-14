@@ -1,12 +1,12 @@
 import { get, set, del } from "idb-keyval";
-import { Magazine, Page, Asset, ImageEl, uid, PAGE_W, PAGE_H, PaperSize } from "./model";
+import { Magazine, Page, Asset, ImageEl, uid, PAGE_W, PAGE_H, PaperSize, Orientation, setShape } from "./model";
 import { newPage, backCover, templateById, applyTemplate } from "./templates";
 
 // Everything lives in this browser (IndexedDB) for now; accounts + cloud come later.
 //   mags          -> MagSummary[]   (the library list)
 //   mag:<id>      -> Magazine
 //   asset:<id>    -> Blob           (a photo, already downsized)
-export type MagSummary = { id: string; title: string; board: string; coverAsset?: string; size?: PaperSize; updatedAt: number };
+export type MagSummary = { id: string; title: string; board: string; coverAsset?: string; size?: PaperSize; orientation?: Orientation; updatedAt: number };
 
 export async function listMags(): Promise<MagSummary[]> {
   return ((await get("mags")) as MagSummary[] | undefined) ?? [];
@@ -25,7 +25,7 @@ export async function saveMag(m: Magazine) {
   m.updatedAt = Date.now();
   await set(`mag:${m.id}`, m);
   const list = (await listMags()).filter((x) => x.id !== m.id);
-  list.unshift({ id: m.id, title: m.title, board: m.board, coverAsset: coverAssetOf(m), size: m.size, updatedAt: m.updatedAt });
+  list.unshift({ id: m.id, title: m.title, board: m.board, coverAsset: coverAssetOf(m), size: m.size, orientation: m.orientation, updatedAt: m.updatedAt });
   await set("mags", list);
 }
 
@@ -36,7 +36,8 @@ export async function deleteMag(id: string) {
   await set("mags", (await listMags()).filter((x) => x.id !== id));
 }
 
-export function newMagazine(title = "Untitled trip", size: PaperSize = "A4"): Magazine {
+export function newMagazine(title = "Untitled trip", size: PaperSize = "A4", orientation: Orientation = "portrait"): Magazine {
+  setShape(orientation);   // layouts are fitted to this page shape
   const board = "#b80000";
   const cover = applyTemplate({ id: "cover", template: "", bg: board, els: [] }, templateById("cover-photo")!);
   // title page, then a few spreads to start from
@@ -50,7 +51,7 @@ export function newMagazine(title = "Untitled trip", size: PaperSize = "A4"): Ma
   // keep an even count so the last page sits opposite the inside back cover
   if (pages.length % 2) pages.push(newPage("blank"));
   return {
-    id: uid(), title, size, board, cover, pages,
+    id: uid(), title, size, orientation, board, cover, pages,
     back: backCover(title, board),
     assets: {}, createdAt: Date.now(), updatedAt: Date.now(),
   };

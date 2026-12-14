@@ -35,11 +35,11 @@ export function Library() {
         </button>
         {mags?.map((m) => (
           <div key={m.id} className="lib-item">
-            <button className="lib-cover" style={{ background: m.board }} onClick={() => go(`edit/${m.id}`)}>
+            <button className={`lib-cover ${m.orientation === "landscape" ? "wide" : ""}`} style={{ background: m.board }} onClick={() => go(`edit/${m.id}`)}>
               {covers[m.id] && <img src={covers[m.id]} alt="" />}
             </button>
             <div className="lib-meta">
-              <span className="lib-title">{m.title} <span className="size-tag">{m.size ?? "A4"}</span></span>
+              <span className="lib-title">{m.title} <span className="size-tag">{m.size ?? "A4"}{m.orientation === "landscape" ? " wide" : ""}</span></span>
               <span className="muted">{new Date(m.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
             </div>
             <div className="lib-actions">

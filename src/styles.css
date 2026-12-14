@@ -421,3 +421,14 @@ a { color: inherit; text-decoration: none; }
 .ed-thumb-x:hover { background: #a3261b; }
 .ed-thumb-x.armed { background: #a3261b !important; font-size: 11px; font-weight: 600; }
 @media (hover: none) { .ed-thumb.on .ed-thumb-x { opacity: 1; transform: none; } }
+
+/* ---------- landscape ---------- */
+.sz-turn { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: #efece6; margin-bottom: 18px; }
+.sz-turn button { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 8px; font-size: 13px; color: var(--muted); transition: background .2s, color .2s; }
+.sz-turn button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.sz-glyph { display: inline-block; border: 1.5px solid currentColor; border-radius: 2px; }
+.sz-glyph.portrait { width: 10px; height: 14px; }
+.sz-glyph.landscape { width: 14px; height: 10px; }
+.sz-row.wide .sz-paper-box { height: 100px; }
+.sz-row.wide .sz-paper { aspect-ratio: 1.4142 / 1; }
+.lib-cover.wide { aspect-ratio: 842 / 595; margin-top: 70.8%; border-radius: 3px 7px 7px 3px; }

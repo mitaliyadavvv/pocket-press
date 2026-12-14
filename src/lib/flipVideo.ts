@@ -1,7 +1,7 @@
 // Makes an MP4 of the magazine flipping page by page — rendered frame by frame on a canvas
 // from the magazine itself (no screen recording) and encoded in the browser with WebCodecs.
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
-import { Magazine, PAGE_H, PAGE_W, ghostsFor, facingRightOf, PAPER, PaperSize, sizeOf } from "./model";
+import { Magazine, PAGE_H, PAGE_W, ghostsFor, facingRightOf, PaperSize, sizeOf, shapeOf, orientationOf, paperOf } from "./model";
 import { loadFonts, loadPhotos, pageCanvas } from "./pageRaster";
 
 const W = 1920, H = 1080, FPS = 30;
@@ -13,8 +13,11 @@ let RES = 1.6;            // pages are drawn sharper than shown
 let OH = 13;              // hardcover overhang
 let TOP = Math.round((H - PH) / 2);
 function setSize(m: Magazine) {
-  PH = SCREEN_H[sizeOf(m)];
-  PW = Math.round(PH * PAGE_W / PAGE_H);
+  shapeOf(m);
+  // the page's long edge follows the paper size; landscape books are a little smaller so the
+  // open spread still fits the frame
+  const long = SCREEN_H[sizeOf(m)] * (orientationOf(m) === "landscape" ? 0.85 : 1);
+  [PW, PH] = PAGE_W > PAGE_H ? [Math.round(long), Math.round(long * PAGE_H / PAGE_W)] : [Math.round(long * PAGE_W / PAGE_H), Math.round(long)];
   RES = 960 / PW;
   OH = Math.max(7, Math.round(PW * 0.022));
   TOP = Math.round((H - PH) / 2);
@@ -55,7 +58,7 @@ async function stage(m: Magazine) {
   await Promise.all([document.fonts.load('600 34px "General Sans"'), document.fonts.load('400 19px "General Sans"')]);
   x.textBaseline = "alphabetic";
   x.fillStyle = "#1b1b1b"; x.font = '600 34px "General Sans"'; x.fillText(size, 64, H - 84);
-  x.fillStyle = "#8a8780"; x.font = '400 19px "General Sans"'; x.fillText(PAPER[size].mm, 64, H - 54);
+  x.fillStyle = "#8a8780"; x.font = '400 19px "General Sans"'; x.fillText(paperOf(m).mm + (orientationOf(m) === "landscape" ? " · landscape" : ""), 64, H - 54);
   return c;
 }
 
